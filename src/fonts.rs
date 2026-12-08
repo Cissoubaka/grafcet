@@ -46,9 +46,41 @@ impl FontTable {
     }
 }
 
+#[cfg(windows)]
 fn fonts_dir() -> std::path::PathBuf {
     let win = std::env::var("WINDIR").unwrap_or_else(|_| "C:\\Windows".into());
     std::path::Path::new(&win).join("Fonts")
+}
+
+/// Bytes of a font of FAMILIES, read from Windows' Fonts folder.
+#[cfg(windows)]
+fn read_font(file: &str) -> Option<Vec<u8>> {
+    std::fs::read(fonts_dir().join(file)).ok()
+}
+
+/// Bytes of a font of FAMILIES. Outside Windows the Liberation fonts stand in: they have the
+/// same metrics as Arial, Times New Roman and Courier New (the other families are left out).
+#[cfg(not(windows))]
+fn read_font(file: &str) -> Option<Vec<u8>> {
+    let sub = match file {
+        "arial.ttf" => "LiberationSans-Regular.ttf",
+        "arialbd.ttf" => "LiberationSans-Bold.ttf",
+        "times.ttf" => "LiberationSerif-Regular.ttf",
+        "timesbd.ttf" => "LiberationSerif-Bold.ttf",
+        "cour.ttf" => "LiberationMono-Regular.ttf",
+        "courbd.ttf" => "LiberationMono-Bold.ttf",
+        _ => return None,
+    };
+    // Debian/Ubuntu/Raspberry Pi OS, Arch, Fedora
+    const DIRS: &[&str] = &[
+        "/usr/share/fonts/truetype/liberation",
+        "/usr/share/fonts/truetype/liberation2",
+        "/usr/share/fonts/liberation",
+        "/usr/share/fonts/liberation-sans",
+        "/usr/share/fonts/liberation-serif",
+        "/usr/share/fonts/liberation-mono",
+    ];
+    DIRS.iter().find_map(|d| std::fs::read(std::path::Path::new(d).join(sub)).ok())
 }
 
 #[cfg(test)]
@@ -56,7 +88,7 @@ mod tests {
     #[test]
     fn arial_metrics() {
         use ab_glyph::{Font, ScaleFont};
-        let bytes = std::fs::read(super::fonts_dir().join("arial.ttf")).unwrap();
+        let bytes = super::read_font("arial.ttf").unwrap();
         let f = ab_glyph::FontRef::try_from_slice(&bytes).unwrap();
         println!("h_unscaled {} upem {:?} asc {} desc {}", f.height_unscaled(), f.units_per_em(), f.ascent_unscaled(), f.descent_unscaled());
         let s = f.as_scaled(12.0);
@@ -77,12 +109,11 @@ mod tests {
 pub fn install(ctx: &egui::Context) -> FontTable {
     let mut defs = FontDefinitions::default();
     let mut table = FontTable::default();
-    let dir = fonts_dir();
     let fallback: Vec<String> = defs.families[&FontFamily::Proportional].clone();
     for &(name, reg, bold) in FAMILIES {
         let mut ok = false;
         for (file, key) in [(reg, name.to_string()), (bold, format!("{name} bold"))] {
-            let Ok(bytes) = std::fs::read(dir.join(file)) else { continue };
+            let Some(bytes) = read_font(file) else { continue };
             let ratio = match ab_glyph::FontRef::try_from_slice(&bytes) {
                 Ok(f) => f.height_unscaled() / f.units_per_em().unwrap_or(2048.0),
                 Err(_) => continue,
