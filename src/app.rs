@@ -1156,7 +1156,7 @@ impl GrafcetApp {
             // widened from the original's 152 px so the project's link fits (person's request)
             Dlg::About => {
                 let lw = crate::gdi_text::measure(ctx, &TFont::ui(11), GITHUB_LABEL).x;
-                ("A propos".into(), (lw + 34.0).max(152.0), 146.0)
+                ("A propos".into(), (lw + 34.0).max(152.0), 164.0)
             }
             Dlg::SaveAsk(_) => ("Confirmation".into(), 280.0, 100.0),
             Dlg::Message(m) => {
@@ -1433,15 +1433,16 @@ impl GrafcetApp {
                 ok
             }
             Dlg::About => {
-                let pr = at(o, 8.0, 8.0, cw - 15.0, 107.0);
+                let pr = at(o, 8.0, 8.0, cw - 15.0, 125.0);
                 w::panel(ui, pr);
                 let ir = at(pr.min, 8.0, 8.0, 33.0, 33.0);
                 ui.painter().rect(ir.shrink(3.0), 0.0, Color32::WHITE, Stroke::new(1.5, blk));
                 crate::gdi_text::paint_on(ui.painter(), ir.center(), egui::Align2::CENTER_CENTER, &TFont::ui_bold(12), "00", blk, Some(Color32::WHITE));
                 w::label(ui, pr.min + Vec2::new(48.0, 16.0), "Grafcet", blk, false);
-                w::label(ui, pr.min + Vec2::new(8.0, 48.0), "29/11/26", blk, false);
+                w::label(ui, pr.min + Vec2::new(8.0, 48.0), &format!("Version {}", env!("CARGO_PKG_VERSION")), blk, false);
+                w::label(ui, pr.min + Vec2::new(8.0, 66.0), env!("GRAFCET_DATE"), blk, false);
                 // link to the project's page (added at the person's request)
-                let link_pos = pr.min + Vec2::new(8.0, 72.0);
+                let link_pos = pr.min + Vec2::new(8.0, 90.0);
                 let size = crate::gdi_text::measure(ui.ctx(), &TFont::ui(11), GITHUB_LABEL);
                 let link_rect = Rect::from_min_size(link_pos, size);
                 let link = ui.interact(link_rect, egui::Id::new("about-github"), Sense::click());
@@ -1455,7 +1456,7 @@ impl GrafcetApp {
                 if link.clicked() {
                     open_url(GITHUB_URL);
                 }
-                w::button(ui, at(o, (cw - 75.0) / 2.0, 118.0, 75.0, 25.0), "OK", blk, true, fh).clicked()
+                w::button(ui, at(o, (cw - 75.0) / 2.0, 136.0, 75.0, 25.0), "OK", blk, true, fh).clicked()
             }
             Dlg::SaveAsk(after) => {
                 let c = o + Vec2::new(28.0, 26.0);
